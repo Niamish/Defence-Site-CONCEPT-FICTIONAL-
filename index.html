@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+:root{--bg:#04060A;--s1:#080C12;--s2:#0E1419;--a:#00E396;--adim:rgba(0,227,150,.08);--aglow:rgba(0,227,150,.4);--alert:#FF3D3D;--t:#E8EEF2;--t2:#6B7882;--t3:#2A3540;--mono:'Space Mono',monospace;--cond:'Bebas Neue',sans-serif;--sans:'Space Grotesk',sans-serif}
+body{background:var(--bg);color:var(--t);font-family:var(--sans);overflow-x:hidden;cursor:none;-webkit-font-smoothing:antialiased}
+::selection{background:var(--a);color:var(--bg)}
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--a)}
+
+/* CURSOR — crosshair tactical */
+.crh{position:fixed;top:0;left:0;pointer-events:none;z-index:9999;mix-blend-mode:difference}
+.crh-dot{width:4px;height:4px;background:var(--a);position:absolute;top:-2px;left:-2px}
+.crh-line{position:absolute;background:rgba(0,227,150,.6)}
+.crh-l-h{width:24px;height:1px;top:0;left:-30px}
+.crh-l-h2{width:24px;height:1px;top:0;left:6px}
+.crh-l-v{width:1px;height:24px;top:-30px;left:0}
+.crh-l-v2{width:1px;height:24px;top:6px;left:0}
+.crh.h .crh-line{background:var(--a)}
+
+/* BOOT LOADER */
+#bt{position:fixed;inset:0;z-index:10000;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 8vw;gap:4px;font-family:var(--mono);font-size:12px;color:var(--a);overflow:hidden}
+.bt-l{opacity:0;transform:translateX(-8px);transition:opacity .15s,transform .25s}
+.bt-l.on{opacity:1;transform:none}
+.bt-l b{color:var(--t);font-weight:400}
+.bt-prog{margin-top:24px;width:min(380px,60vw);height:2px;background:rgba(0,227,150,.1);position:relative;overflow:hidden}
+.bt-prog::after{content:'';position:absolute;left:0;top:0;height:100%;width:0%;background:var(--a);box-shadow:0 0 12px var(--aglow);transition:width .1s}
+.bt-prog.run::after{animation:btFill 2.2s ease-out forwards}
+@keyframes btFill{to{width:100%}}
+#bt.exit{animation:btOut .7s cubic-bezier(.77,0,.175,1) forwards;pointer-events:none}
+@keyframes btOut{to{clip-path:inset(0 0 100% 0)}}
+
+/* TACTICAL BACKGROUND */
+.tac-bg{position:fixed;inset:0;z-index:-2;background:var(--bg);background-image:linear-gradient(rgba(0,227,150,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,227,150,.035) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse 95% 80% at 50% 50%,black 30%,transparent 95%)}
+.tac-bg::after{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(90deg,transparent 0 200px,rgba(0,227,150,.08) 200px 201px),repeating-linear-gradient(0deg,transparent 0 200px,rgba(0,227,150,.08) 200px 201px)}
+.tac-coords{position:fixed;font-family:var(--mono);font-size:9px;color:var(--t3);letter-spacing:.1em;z-index:-1;pointer-events:none}
+.tc-tl{top:90px;left:24px}.tc-tr{top:90px;right:24px;text-align:right}.tc-bl{bottom:24px;left:24px}.tc-br{bottom:24px;right:24px;text-align:right}
+
+/* SCAN LINE */
+.scanln{position:fixed;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--a),transparent);z-index:1;pointer-events:none;animation:scanMove 6s linear infinite;opacity:.4}
+@keyframes scanMove{from{top:0}to{top:100vh}}
+
+/* SCROLL PROGRESS */
+#sp{position:fixed;top:0;left:0;height:2px;background:var(--a);transform-origin:left;transform:scaleX(0);z-index:9997;width:100%;box-shadow:0 0 8px var(--aglow)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;background:rgba(4,6,10,0);border-bottom:1px solid transparent;transition:background .4s,border-color .4s;opacity:0;translate:0 -10px}
+nav.vis{opacity:1;translate:0 0;transition:opacity .6s ease,translate .6s ease,background .4s,border-color .4s}
+nav.stk{background:rgba(4,6,10,.92);backdrop-filter:blur(12px);border-bottom-color:rgba(0,227,150,.15)}
+.n-lg{font-family:var(--cond);font-size:24px;letter-spacing:.18em;color:var(--t);text-decoration:none;display:flex;align-items:center;gap:12px}
+.n-lg::before{content:'';width:8px;height:8px;background:var(--a);box-shadow:0 0 12px var(--aglow);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.n-lk{display:flex;gap:36px;list-style:none;font-family:var(--mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+.n-lk a{color:var(--t2);text-decoration:none;transition:color .2s;position:relative}
+.n-lk a:hover{color:var(--a)}
+.n-lk a::before{content:'[ ';color:var(--t3);opacity:0;transition:opacity .2s}
+.n-lk a::after{content:' ]';color:var(--t3);opacity:0;transition:opacity .2s}
+.n-lk a:hover::before,.n-lk a:hover::after{opacity:1}
+.n-st{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--a)}
+.n-st-dot{width:6px;height:6px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--aglow);animation:pulse 1.5s infinite}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:140px 8vw 60px;position:relative}
+.h-meta{display:flex;align-items:center;gap:24px;font-family:var(--mono);font-size:11px;color:var(--t2);letter-spacing:.15em;margin-bottom:48px;opacity:0;transform:translateY(-8px)}
+.h-meta.in{opacity:1;transform:none;transition:opacity .7s,transform .7s}
+.h-meta span{display:flex;align-items:center;gap:8px}
+.h-meta .dt{color:var(--a)}
+.h-meta::before{content:'';width:32px;height:1px;background:var(--a)}
+.h-cls{display:inline-block;padding:3px 8px;background:var(--alert);color:#fff;font-family:var(--mono);font-size:9px;letter-spacing:.18em;font-weight:700}
+.h-tt{font-family:var(--cond);font-size:clamp(64px,12vw,200px);line-height:.9;letter-spacing:-.01em;margin-bottom:36px}
+.t-wp{display:block;overflow:hidden}
+.t-in{display:block;transform:translateY(110%);transition:transform 1s cubic-bezier(.16,1,.3,1)}
+.t-in.in{transform:translateY(0)}
+.h-tt em{font-style:normal;color:var(--a);text-shadow:0 0 40px var(--aglow)}
+.h-sub-row{display:grid;grid-template-columns:2fr 1fr;gap:60px;align-items:end;margin-bottom:56px}
+.h-sub{font-size:clamp(15px,1.5vw,18px);color:var(--t2);line-height:1.6;max-width:520px;opacity:0}
+.h-sub.in{opacity:1;transition:opacity 1s}
+.h-spec{font-family:var(--mono);font-size:11px;color:var(--t2);text-align:right;line-height:2;opacity:0}
+.h-spec.in{opacity:1;transition:opacity 1s .2s}
+.h-spec b{color:var(--a);font-weight:400}
+.h-act{display:flex;gap:16px;opacity:0;transform:translateY(12px)}
+.h-act.in{opacity:1;transform:none;transition:opacity .8s,transform .8s}
+.btn-p{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:var(--a);color:var(--bg);padding:18px 32px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:12px;transition:background .2s,box-shadow .3s;font-weight:700;position:relative}
+.btn-p:hover{background:#fff;box-shadow:0 0 0 1px var(--a),0 0 32px var(--aglow)}
+.btn-p::after{content:'';width:8px;height:8px;border-top:1px solid currentColor;border-right:1px solid currentColor;transform:rotate(45deg)}
+.btn-g{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;background:transparent;color:var(--t);padding:18px 32px;border:1px solid rgba(232,238,242,.2);cursor:pointer;transition:border-color .2s,background .2s}
+.btn-g:hover{border-color:var(--a);background:rgba(0,227,150,.05)}
+
+/* STATUS MARQUEE */
+.mq{border-top:1px solid rgba(0,227,150,.15);border-bottom:1px solid rgba(0,227,150,.15);padding:14px 0;overflow:hidden;background:rgba(0,227,150,.02)}
+.mq-in{display:flex;gap:48px;width:max-content;animation:mq 30s linear infinite;font-family:var(--mono);font-size:11px;letter-spacing:.15em;color:var(--t2);text-transform:uppercase;align-items:center}
+.mq-in b{color:var(--a);font-weight:400}
+.mq-d{width:4px;height:4px;background:var(--a);box-shadow:0 0 6px var(--aglow);flex-shrink:0}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* REVEAL */
+[data-r]{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1)}
+[data-r].in{opacity:1;transform:none}
+[data-r~="d1"]{transition-delay:.1s}
+[data-r~="d2"]{transition-delay:.22s}
+[data-r~="d3"]{transition-delay:.36s}
+
+section{padding:clamp(100px,14vw,200px) 8vw}
+.sec-tg{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--a);text-transform:uppercase;margin-bottom:32px}
+.sec-tg::before{content:'';width:24px;height:1px;background:var(--a)}
+.sec-tt{font-family:var(--cond);font-size:clamp(40px,6vw,96px);line-height:.95;letter-spacing:-.005em;margin-bottom:clamp(48px,8vw,96px);max-width:900px}
+
+/* CAPABILITY GRID */
+.cap{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,227,150,.12);border:1px solid rgba(0,227,150,.12)}
+.cap-c{background:var(--bg);padding:48px 36px;position:relative;transition:background .2s;cursor:pointer;min-height:380px;display:flex;flex-direction:column}
+.cap-c:hover{background:var(--s1)}
+.cap-c:hover .cap-id{color:var(--a)}
+.cap-id{font-family:var(--mono);font-size:11px;color:var(--t3);letter-spacing:.15em;margin-bottom:32px;transition:color .2s}
+.cap-tt{font-family:var(--cond);font-size:42px;line-height:1;margin-bottom:20px;letter-spacing:-.005em}
+.cap-ds{font-size:14px;color:var(--t2);line-height:1.7;margin-bottom:24px}
+.cap-sp{margin-top:auto;font-family:var(--mono);font-size:11px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;border-top:1px solid rgba(0,227,150,.1);padding-top:20px}
+.cap-sp dt{color:var(--t3);letter-spacing:.05em}
+.cap-sp dd{color:var(--t)}
+.cap-sp dd b{color:var(--a);font-weight:400}
+
+/* METRICS */
+.met{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(0,227,150,.12);border:1px solid rgba(0,227,150,.12)}
+.met-c{background:var(--bg);padding:48px 32px;text-align:left}
+.met-id{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:.15em;margin-bottom:16px}
+.met-v{font-family:var(--cond);font-size:clamp(48px,7vw,84px);line-height:1;color:var(--a);font-variant-numeric:tabular-nums}
+.met-su{font-family:var(--cond);font-size:28px;color:var(--t2);margin-left:6px}
+.met-lb{font-family:var(--mono);font-size:11px;color:var(--t2);letter-spacing:.12em;margin-top:8px}
+
+/* MISSION SCROLL-LIT */
+.miss-wp{max-width:1100px;margin:0 auto;text-align:left}
+.miss{font-family:var(--cond);font-size:clamp(32px,4.5vw,56px);line-height:1.2;letter-spacing:-.005em}
+.miss .mw{color:var(--t3);transition:color .3s ease}
+
+/* SPEC TABLE */
+.spec-wp{display:grid;grid-template-columns:1fr 2fr;gap:0;border-top:1px solid rgba(0,227,150,.12);border-bottom:1px solid rgba(0,227,150,.12)}
+.spec-row{display:contents}
+.spec-row .k,.spec-row .v{padding:24px 32px;border-bottom:1px solid rgba(0,227,150,.08);font-family:var(--mono);font-size:13px;transition:background .2s}
+.spec-wp > div:nth-child(odd){border-right:1px solid rgba(0,227,150,.08)}
+.spec-wp > div:last-child,.spec-wp > div:nth-last-child(2){border-bottom:none}
+.spec-row .k{color:var(--t2);letter-spacing:.08em}
+.spec-row .v{color:var(--t);font-weight:400}
+.spec-row .v b{color:var(--a);font-weight:400}
+
+/* CTA */
+.cta{padding:clamp(100px,14vw,200px) 8vw;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(0,227,150,.04),transparent 70%);border-top:1px solid rgba(0,227,150,.12);position:relative}
+.cta-meta{font-family:var(--mono);font-size:11px;color:var(--a);letter-spacing:.18em;margin-bottom:32px;text-align:center}
+.cta-tt{font-family:var(--cond);font-size:clamp(56px,10vw,140px);line-height:.92;letter-spacing:-.01em;text-align:center;margin-bottom:32px}
+.cta-tt em{font-style:normal;color:var(--a)}
+.cta-sb{text-align:center;color:var(--t2);font-size:15px;max-width:520px;margin:0 auto 56px;line-height:1.6}
+.cta-row{display:flex;gap:16px;justify-content:center}
+
+footer{padding:32px 8vw;border-top:1px solid rgba(0,227,150,.12);display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--t2);letter-spacing:.1em;flex-wrap:wrap;gap:16px}
+footer b{color:var(--a);font-weight:400}
+.f-grid{display:flex;gap:32px}
+
+@media(max-width:900px){.cap,.met{grid-template-columns:1fr}.h-sub-row{grid-template-columns:1fr;gap:24px}.h-spec{text-align:left}.spec-wp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="tac-bg"></div>
+<div class="tac-coords tc-tl">SYS_ID: VNT-87.2 / GRID: 28.6139°N 77.2090°E</div>
+<div class="tac-coords tc-tr">SECTION_A / BRIEF // CLASSIFIED</div>
+<div class="tac-coords tc-bl">UPLINK: STABLE / LATENCY: 12MS</div>
+<div class="tac-coords tc-br">v8.2.1 // BUILD 8417</div>
+<div class="scanln"></div>
+
+<div id="bt">
+  <div class="bt-l">> INIT SYSTEM <b>OK</b></div>
+  <div class="bt-l">> MOUNT TACTICAL_GRID <b>OK</b></div>
+  <div class="bt-l">> ESTABLISH UPLINK <b>OK</b></div>
+  <div class="bt-l">> VERIFY CLEARANCE: <b>TIER-3</b></div>
+  <div class="bt-l">> LOAD VANTA INTERFACE <b>READY</b></div>
+  <div class="bt-prog"></div>
+</div>
+
+<div id="sp"></div>
+<div class="crh" id="crh">
+  <div class="crh-dot"></div>
+  <div class="crh-line crh-l-h"></div>
+  <div class="crh-line crh-l-h2"></div>
+  <div class="crh-line crh-l-v"></div>
+  <div class="crh-line crh-l-v2"></div>
+</div>
+
+<nav id="nav">
+  <a class="n-lg" href="#">VANTA</a>
+  <ul class="n-lk">
+    <li><a>Systems</a></li>
+    <li><a>Programs</a></li>
+    <li><a>Doctrine</a></li>
+    <li><a>Press</a></li>
+  </ul>
+  <div class="n-st"><span class="n-st-dot"></span>OPERATIONAL</div>
+</nav>
+
+<section class="hero">
+  <div class="h-meta">
+    <span class="dt" id="dtTime">2026.05.24 / 11:47:23 IST</span>
+    <span class="h-cls">CLEARANCE TIER-3</span>
+  </div>
+  <h1 class="h-tt">
+    <span class="t-wp"><span class="t-in" id="tl1">Mach 12.</span></span>
+    <span class="t-wp"><span class="t-in" id="tl2"><em>Zero warning.</em></span></span>
+  </h1>
+  <div class="h-sub-row">
+    <p class="h-sub" id="hsb">Vanta engineers hypersonic boost-glide platforms for sovereign defense forces. Our systems operate below radar horizon at trans-atmospheric speed. Range envelope: 1,800 km. Reaction time: under four minutes.</p>
+    <div class="h-spec" id="hsp">
+      <div>VELOCITY: <b>M12.4</b></div>
+      <div>CEILING: <b>62 KM</b></div>
+      <div>CEP: <b>&lt;3.2 M</b></div>
+      <div>STATUS: <b>FIELD-DEPLOYED</b></div>
+    </div>
+  </div>
+  <div class="h-act" id="hac">
+    <button class="btn-p" id="mainCta">Request Briefing</button>
+    <button class="btn-g">Capabilities Doc</button>
+  </div>
+</section>
+
+<div class="mq">
+  <div class="mq-in">
+    <span><b>LIVE</b> · TELEMETRY</span><div class="mq-d"></div>
+    <span>HYPERSONIC GLIDE VEHICLE</span><div class="mq-d"></div>
+    <span><b>TRL-9</b> CERTIFIED</span><div class="mq-d"></div>
+    <span>SOVEREIGN MANUFACTURE</span><div class="mq-d"></div>
+    <span><b>17</b> SUCCESSFUL TEST FLIGHTS</span><div class="mq-d"></div>
+    <span>MoD CLEARED</span><div class="mq-d"></div>
+    <span><b>LIVE</b> · TELEMETRY</span><div class="mq-d"></div>
+    <span>HYPERSONIC GLIDE VEHICLE</span><div class="mq-d"></div>
+    <span><b>TRL-9</b> CERTIFIED</span><div class="mq-d"></div>
+    <span>SOVEREIGN MANUFACTURE</span><div class="mq-d"></div>
+    <span><b>17</b> SUCCESSFUL TEST FLIGHTS</span><div class="mq-d"></div>
+    <span>MoD CLEARED</span><div class="mq-d"></div>
+  </div>
+</div>
+
+<section>
+  <div class="sec-tg" data-r>CAPABILITY MATRIX // 03 SYSTEMS</div>
+  <h2 class="sec-tt" data-r="d1">Three platforms.<br>One doctrine: <em style="color:var(--a);font-style:normal">total denial of reaction time.</em></h2>
+  <div class="cap">
+    <div class="cap-c" data-r>
+      <div class="cap-id">01 / VNT-HGV-12</div>
+      <h3 class="cap-tt">Hypersonic Glide Vehicle</h3>
+      <p class="cap-ds">Maneuverable boost-glide warhead with autonomous terminal guidance. Below-horizon ingress defeats S-400 and Patriot envelope.</p>
+      <dl class="cap-sp">
+        <dt>RANGE</dt><dd><b>1,800 KM</b></dd>
+        <dt>MACH</dt><dd><b>M12.4</b></dd>
+        <dt>CEP</dt><dd><b>&lt;3 M</b></dd>
+      </dl>
+    </div>
+    <div class="cap-c" data-r="d1">
+      <div class="cap-id">02 / VNT-LRC-9</div>
+      <h3 class="cap-tt">Long-Range Cruise</h3>
+      <p class="cap-ds">Ramjet-propelled standoff cruise system. Low-observable airframe optimized for naval and ground strike at extended range.</p>
+      <dl class="cap-sp">
+        <dt>RANGE</dt><dd><b>1,400 KM</b></dd>
+        <dt>MACH</dt><dd><b>M3.2</b></dd>
+        <dt>CEP</dt><dd><b>&lt;5 M</b></dd>
+      </dl>
+    </div>
+    <div class="cap-c" data-r="d2">
+      <div class="cap-id">03 / VNT-DA-4</div>
+      <h3 class="cap-tt">Defensive Aegis</h3>
+      <p class="cap-ds">Point-defense interceptor for naval platforms. Solid-fuel two-stage with active radar terminal homing. Multi-target capable.</p>
+      <dl class="cap-sp">
+        <dt>RANGE</dt><dd><b>40 KM</b></dd>
+        <dt>MACH</dt><dd><b>M4.0</b></dd>
+        <dt>PK</dt><dd><b>0.94</b></dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-tg" data-r>OPERATIONAL TELEMETRY // 04 METRICS</div>
+  <h2 class="sec-tt" data-r="d1">The numbers we deploy by.</h2>
+  <div class="met" id="metBlock">
+    <div class="met-c">
+      <div class="met-id">01 / TEST_FLIGHTS</div>
+      <span class="met-v" data-c="17">0</span><span class="met-su">/17</span>
+      <div class="met-lb">SUCCESSFUL · ZERO FAILURE</div>
+    </div>
+    <div class="met-c">
+      <div class="met-id">02 / RANGE</div>
+      <span class="met-v" data-c="1800">0</span><span class="met-su">KM</span>
+      <div class="met-lb">MAX ENGAGEMENT ENVELOPE</div>
+    </div>
+    <div class="met-c">
+      <div class="met-id">03 / REACTION</div>
+      <span class="met-v" data-c="240">0</span><span class="met-su">SEC</span>
+      <div class="met-lb">LAUNCH-TO-IMPACT</div>
+    </div>
+    <div class="met-c">
+      <div class="met-id">04 / SOVEREIGN</div>
+      <span class="met-v" data-c="100">0</span><span class="met-su">%</span>
+      <div class="met-lb">INDIGENOUS SUPPLY CHAIN</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-tg" data-r style="justify-content:flex-start">DOCTRINE</div>
+  <div class="miss-wp">
+    <p class="miss" id="miss">Modern war is won by the side that compresses the OODA loop fastest. We engineer that compression directly into kinetic systems — turning enemy reaction time into a hard mathematical impossibility.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-tg" data-r>FLAGSHIP SPEC // VNT-HGV-12</div>
+  <h2 class="sec-tt" data-r="d1">Engineered<br>to specification.</h2>
+  <div class="spec-wp" data-r="d2">
+    <div class="k">PROPULSION</div><div class="v">Solid-fuel boost · scramjet sustain</div>
+    <div class="k">GUIDANCE</div><div class="v">INS + GNSS + terminal IR seeker</div>
+    <div class="k">MAX VELOCITY</div><div class="v"><b>Mach 12.4</b></div>
+    <div class="k">OPERATIONAL CEILING</div><div class="v"><b>62 km</b></div>
+    <div class="k">RANGE</div><div class="v"><b>1,800 km</b></div>
+    <div class="k">CEP</div><div class="v"><b>&lt; 3.2 meters</b></div>
+    <div class="k">REACTION TIME</div><div class="v"><b>3 min 47 sec</b> launch-to-impact</div>
+    <div class="k">PAYLOAD</div><div class="v">450 kg conventional / variant nuclear-capable</div>
+    <div class="k">CERTIFICATION</div><div class="v"><b>TRL-9</b> · MoD cleared · field-deployed Q1 2026</div>
+  </div>
+</section>
+
+<div class="cta">
+  <div class="cta-meta">// AUTHORIZED PERSONNEL ONLY</div>
+  <h2 class="cta-tt"><span class="t-wp"><span class="t-in" id="ctt">Initiate <em>briefing.</em></span></span></h2>
+  <p class="cta-sb">Capability demonstrations are scheduled with verified defense ministry contacts only. Onsite at our Hyderabad facility or secure remote presentation.</p>
+  <div class="cta-row">
+    <button class="btn-p" style="padding:20px 40px">Request Secure Briefing</button>
+    <button class="btn-g" style="padding:20px 40px">Download Capability Brief</button>
+  </div>
+</div>
+
+<footer>
+  <div>VANTA HYPERSONIC SYSTEMS PVT LTD · <b>HYDERABAD · IND</b></div>
+  <div class="f-grid">
+    <span>UPLINK: <b>STABLE</b></span>
+    <span>v8.2.1</span>
+    <span>© 2026</span>
+  </div>
+</footer>
+
+<script>
+// BOOT
+(function(){
+  const lines=document.querySelectorAll('.bt-l');
+  lines.forEach((l,i)=>setTimeout(()=>l.classList.add('on'),i*180+200));
+  setTimeout(()=>document.querySelector('.bt-prog').classList.add('run'),lines.length*180+300);
+  setTimeout(()=>{document.getElementById('bt').classList.add('exit');setTimeout(runEnter,700);},lines.length*180+2500);
+})();
+
+function runEnter(){
+  setTimeout(()=>document.getElementById('nav').classList.add('vis'),100);
+  setTimeout(()=>document.querySelector('.h-meta').classList.add('in'),300);
+  setTimeout(()=>document.getElementById('tl1').classList.add('in'),500);
+  setTimeout(()=>document.getElementById('tl2').classList.add('in'),680);
+  setTimeout(()=>document.getElementById('hsb').classList.add('in'),1000);
+  setTimeout(()=>document.getElementById('hsp').classList.add('in'),1100);
+  setTimeout(()=>document.getElementById('hac').classList.add('in'),1300);
+  setTimeout(initScroll,1000);
+}
+
+// CURSOR
+const crh=document.getElementById('crh');let mx=0,my=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+document.querySelectorAll('a,button,.cap-c').forEach(el=>{
+  el.addEventListener('mouseenter',()=>crh.classList.add('h'));
+  el.addEventListener('mouseleave',()=>crh.classList.remove('h'));
+});
+(function tick(){crh.style.transform=`translate(${mx}px,${my}px)`;requestAnimationFrame(tick);})();
+
+// TIME UPDATE
+const dt=document.getElementById('dtTime');
+setInterval(()=>{
+  const n=new Date();
+  const p=x=>String(x).padStart(2,'0');
+  dt.textContent=`${n.getFullYear()}.${p(n.getMonth()+1)}.${p(n.getDate())} / ${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())} IST`;
+},1000);
+
+// SCROLL PROGRESS + NAV
+addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('stk',scrollY>40);
+  document.getElementById('sp').style.transform=`scaleX(${scrollY/(document.body.scrollHeight-innerHeight)})`;
+},{passive:true});
+
+function initScroll(){
+  // REVEAL
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target)}})},{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('[data-r]').forEach(el=>obs.observe(el));
+
+  // CTA REVEAL
+  const co=new IntersectionObserver(([e])=>{if(e.isIntersecting){document.getElementById('ctt').classList.add('in');co.disconnect()}},{threshold:.3});
+  co.observe(document.querySelector('.cta'));
+
+  // COUNTERS
+  const mo=new IntersectionObserver(([e])=>{
+    if(e.isIntersecting){
+      document.querySelectorAll('[data-c]').forEach(el=>{
+        const t=parseInt(el.dataset.c),d=2000,s=performance.now();
+        const ez=p=>1-Math.pow(1-p,3);
+        const fr=n=>{const p=Math.min((n-s)/d,1);el.textContent=Math.floor(ez(p)*t).toLocaleString();if(p<1)requestAnimationFrame(fr)};
+        requestAnimationFrame(fr);
+      });
+      mo.disconnect();
+    }
+  },{threshold:.3});
+  mo.observe(document.getElementById('metBlock'));
+
+  // MISSION SCROLL-LIT
+  const mEl=document.getElementById('miss');
+  const ws=mEl.textContent.trim().split(/\s+/);
+  mEl.innerHTML=ws.map(w=>`<span class="mw">${w} </span>`).join('');
+  const sp=mEl.querySelectorAll('.mw');
+  addEventListener('scroll',()=>{
+    const r=mEl.getBoundingClientRect();
+    const p=Math.max(0,Math.min(1,1-r.bottom/(innerHeight*.95)));
+    const n=Math.floor(p*sp.length*1.4);
+    sp.forEach((s,i)=>s.style.color=i<n?'var(--t)':'var(--t3)');
+  },{passive:true});
+
+  // CTA MAGNETIC
+  const cta=document.getElementById('mainCta');
+  let cx=0,cy=0,tx=0,ty=0,vx=0,vy=0;
+  cta.addEventListener('mousemove',e=>{const r=cta.getBoundingClientRect();tx=(e.clientX-r.left-r.width/2)*.2;ty=(e.clientY-r.top-r.height/2)*.2;});
+  cta.addEventListener('mouseleave',()=>{tx=0;ty=0;});
+  (function ms(){vx+=(tx-cx)*.15;vy+=(ty-cy)*.15;vx*=.75;vy*=.75;cx+=vx;cy+=vy;cta.style.transform=`translate(${cx.toFixed(2)}px,${cy.toFixed(2)}px)`;requestAnimationFrame(ms);})();
+}
+</script>
+</body>
+</html>
